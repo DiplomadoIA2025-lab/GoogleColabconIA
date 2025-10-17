@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taller: Tu Primer Programa con IA en Colab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0F172A; /* slate-900 */
+        }
+        .slide {
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+        }
+        .slide.hidden {
+            opacity: 0;
+            transform: scale(0.95);
+            position: absolute;
+            pointer-events: none;
+        }
+        .slide-content {
+            background: rgba(30, 41, 59, 0.7); /* slate-800 with transparency */
+            border: 1px solid rgba(51, 65, 85, 0.5); /* slate-700 with transparency */
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .code-block {
+            background-color: #020617; /* slate-950 */
+            border-left: 4px solid #38BDF8; /* sky-400 */
+        }
+        .copy-button {
+            transition: all 0.2s ease;
+        }
+        .progress-bar-fill {
+            transition: width 0.3s ease-out;
+        }
+        .btn-primary {
+            background: #38BDF8;
+            color: #0F172A;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: #7DD3FC;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(56, 189, 248, 0.4);
+        }
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid #334155;
+            color: #E2E8F0;
+            transition: all 0.3s ease;
+        }
+        .btn-secondary:hover {
+            background: #1E293B;
+            border-color: #475569;
+        }
+        .btn-primary:disabled {
+            background: #334155;
+            color: #94A3B8;
+            cursor: not-allowed;
+        }
+        /* Estilos Quiz */
+        .quiz-option {
+            background-color: #1E293B; border: 1px solid #475569;
+            transition: all 0.2s ease;
+        }
+        .quiz-option:hover:not(:disabled) {
+            background-color: #334155; border-color: #38BDF8;
+        }
+        .quiz-option.correct {
+            background-color: #166534; border-color: #22C55E; color: white;
+        }
+        .quiz-option.incorrect {
+            background-color: #991B1B; border-color: #EF4444; color: white;
+        }
+        .quiz-option:disabled { cursor: not-allowed; opacity: 0.8; }
+
+        /* Estilos para el Modal de Ayuda */
+        .modal-overlay { transition: opacity 0.3s ease; }
+        .modal-content {
+            transition: transform 0.3s ease, opacity 0.3s ease;
+            transform: translateY(20px) scale(0.95);
+            opacity: 0;
+        }
+        .modal-overlay.active .modal-content {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+        }
+        .modal-body strong { color: #7DD3FC; font-weight: 700; }
+        .modal-body code { background-color: #1E293B; color: #E2E8F0; padding: 2px 6px; border-radius: 4px; font-weight: 600; }
+        
+        .help-btn {
+            position: absolute; top: 0.75rem; right: 0.75rem;
+            background-color: rgba(30, 41, 59, 0.8); color: #7DD3FC;
+            width: 2.25rem; height: 2.25rem;
+            border-radius: 9999px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 1.25rem;
+            border: 1px solid #475569; cursor: pointer;
+            transition: all 0.2s ease-in-out; z-index: 10;
+        }
+        .help-btn:hover {
+            background-color: #38BDF8; color: #0F172A;
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.5);
+        }
+    </style>
+</head>
+<body class="text-slate-200 flex flex-col items-center justify-center min-h-screen p-4 bg-slate-900">
+
+    <div class="w-full max-w-4xl mx-auto">
+        <header class="mb-4">
+            <h1 class="text-2xl md:text-3xl font-bold text-center text-sky-400 mb-2">Taller Interactivo de Gemini y Colab</h1>
+            <div class="w-full bg-slate-700 rounded-full h-2.5">
+                <div id="progress-bar" class="bg-sky-400 h-2.5 rounded-full progress-bar-fill" style="width: 0%;"></div>
+            </div>
+        </header>
+
+        <main id="slides-container" class="relative min-h-[500px] md:min-h-[550px] flex items-center justify-center">
+
+            <!-- Slide 1: Portada y Nombre -->
+            <section class="slide w-full relative">
+                <button class="help-btn" data-slide-index="0">?</button>
+                <div class="text-center p-8">
+                    <h2 class="text-4xl md:text-6xl font-black text-white leading-tight mb-4">¡Tu Primer Programa con un <span class="text-sky-400">Copiloto de IA</span>!</h2>
+                    <p class="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto mb-6">Ingresa tu nombre completo para comenzar y generar tu certificado al final.</p>
+                    <div class="mt-4 max-w-sm mx-auto">
+                        <input type="text" id="studentNameInput" placeholder="Ej: Valentina Pérez" class="w-full bg-slate-800 border border-slate-600 text-white text-lg rounded-lg focus:ring-sky-500 focus:border-sky-500 block p-3 text-center transition-colors">
+                        <p id="nameError" class="text-red-500 text-sm mt-2 h-5"></p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 2: Introducción -->
+            <section class="slide hidden w-full relative">
+                 <button class="help-btn" data-slide-index="1">?</button>
+                 <div class="slide-content rounded-2xl p-6 md:p-8">
+                    <h3 class="text-2xl md:text-3xl font-bold mb-4 text-sky-400">No estás solo, ¡programa con un copiloto!</h3>
+                    <p class="text-slate-300 mb-6">Piensa en Gemini como un programador experto a tu lado 24/7. No solo te da el código, te ayuda a construirlo y entenderlo. Hoy nos ayudará a:</p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                        <div class="bg-slate-900 p-4 rounded-lg border border-slate-700">
+                            <div class="text-3xl mb-2">🧠</div><h4 class="font-bold text-lg text-white">Generar Código</h4><p class="text-sm text-slate-400">Daremos instrucciones en español y nos dará el código en Python.</p>
+                        </div>
+                        <div class="bg-slate-900 p-4 rounded-lg border border-slate-700">
+                            <div class="text-3xl mb-2">🔍</div><h4 class="font-bold text-lg text-white">Explicar Código</h4><p class="text-sm text-slate-400">"Traducirá" líneas de código complejas a lenguaje humano.</p>
+                        </div>
+                        <div class="bg-slate-900 p-4 rounded-lg border border-slate-700">
+                            <div class="text-3xl mb-2">🐞</div><h4 class="font-bold text-lg text-white">Corregir Errores</h4><p class="text-sm text-slate-400">Nos ayudará a encontrar y solucionar esos molestos bugs.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 3: Actividad 1 Intro -->
+            <section class="slide hidden w-full relative">
+                 <button class="help-btn" data-slide-index="2">?</button>
+                <div class="slide-content rounded-2xl p-6 md:p-8 text-center">
+                    <h3 class="text-2xl md:text-3xl font-bold mb-4 text-sky-400">Actividad #1: "Gemini, mi traductor de código"</h3>
+                    <p class="text-slate-300 max-w-3xl mx-auto">El objetivo es perder el miedo y familiarizarnos con la IA para entender código que ya existe. ¡Vamos a investigar un código misterioso!</p>
+                     <p class="mt-4 text-sm text-sky-400/80">En el siguiente paso, copia el código y pégalo en una celda de tu Google Colab.</p>
+                </div>
+            </section>
+
+            <!-- Slide 4: Actividad 1 Código -->
+            <section class="slide hidden w-full relative">
+                 <button class="help-btn" data-slide-index="3">?</button>
+                <div class="slide-content rounded-2xl p-6 md:p-8">
+                    <h3 class="text-xl font-bold mb-4 text-white">Paso 1: Copia este código misterioso</h3>
+                    <div class="relative code-block rounded-lg">
+                        <button onclick="copyCode(this)" class="copy-button absolute top-2 right-2 bg-slate-700 hover:bg-sky-500 text-white text-xs font-semibold py-1 px-2 rounded-md">Copiar</button>
+                        <pre class="p-4 overflow-x-auto"><code class="language-python text-sm"># Código misterioso
+nombres = ["Ana", "Luis", "Marta", "Juan", "Sofia"]
+edades = [25, 31, 19, 28, 45]
+
+for i in range(len(nombres)):
+    if edades[i] > 25:
+        print(f"{nombres[i]} es mayor de 25 años.")
+    elif edades[i] == 25:
+        print(f"{nombres[i]} tiene exactamente 25 años.")
+    else:
+        print(f"{nombres[i]} es menor de 25 años.")
+</code></pre>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Slide 5: Actividad 1 Prompts -->
+            <section class="slide hidden w-full relative">
+                 <button class="help-btn" data-slide-index="4">?</button>
+                 <div class="slide-content rounded-2xl p-6 md:p-8">
+                    <h3 class="text-xl font-bold mb-4 text-white">Paso 2: ¡Pregúntale a Gemini!</h3>
+                    <p class="text-slate-400 mb-4">Selecciona el código en Colab y usa el "Ayudante" para hacerle estas preguntas (una por una):</p>
+                    <ul class="space-y-3">
+                        <li class="bg-slate-900/50 p-3 rounded-md border border-slate-700 text-slate-300 text-sm font-mono">"Explícame este código línea por línea"</li>
+                        <li class="bg-slate-900/50 p-3 rounded-md border border-slate-700 text-slate-300 text-sm font-mono">"¿Qué hace la función len()?"</li>
+                        <li class="bg-slate-900/50 p-3 rounded-md border border-slate-700 text-slate-300 text-sm font-mono">"¿Por qué se usa f" " antes de las comillas en el print?"</li>
+                        <li class="bg-slate-900/50 p-3 rounded-md border border-slate-700 text-slate-300 text-sm font-mono">"Agrega comentarios a este código para explicarlo mejor"</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Slide 6: Quiz 1 -->
+            <section class="slide hidden w-full relative quiz-slide" data-retry-slide="2">
+                <button class="help-btn" data-slide-index="5">?</button>
+                <div class="slide-content rounded-2xl p-6 md:p-8">
+                    <h3 class="text-2xl font-bold mb-2 text-sky-400">Pregunta de Control #1</h3>
+                    <p class="text-slate-300 mb-6">En la primera actividad, "¿Gemini, mi traductor de código?", ¿cuál fue el uso principal que le dimos a la IA?</p>
+                    <div class="space-y-3 quiz-options">
+                        <button class="quiz-option w-full text-left p-4 rounded-lg font-medium" data-correct="true">Para explicar y comentar un código que ya existía.</button>
+                        <button class="quiz-option w-full text-left p-4 rounded-lg font-medium" data-correct="false">Para escribir un programa complejo desde cero.</button>
+                        <button class="quiz-option w-full text-left p-4 rounded-lg font-medium" data-correct="false">Para crear una página web.</button>
+                    </div>
+                    <div class="mt-4 h-16 feedback-container">
+                        <p class="text-green-400 hidden correct-feedback"><strong>¡Correcto!</strong> Usamos a Gemini como un experto para que nos ayudara a entender cada parte del código. ¡Muy bien!</p>
+                        <div class="hidden incorrect-feedback">
+                            <p class="text-red-400"><strong>Respuesta incorrecta.</strong> En esta primera fase, nos enfocamos en usar la IA para analizar y comprender, no para crear desde cero. ¡Inténtalo de nuevo para reforzar!</p>
+                            <button class="btn-secondary retry-btn mt-2">Repetir Actividad</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Slide 7: Actividad 2 Intro -->
+            <section class="slide hidden w-full relative">
+                 <button class="help-btn" data-slide-index="6">?</button>
+                <div class="slide-content rounded-2xl p-6 md:p-8 text-center">
+                    <h3 class="text-2xl md:text-3xl font-bold mb-4 text-sky-400">Actividad #2: De la idea al código</h3>
+                    <p class="text-slate-300 max-w-3xl mx-auto">¡Es hora de crear! Ahora tú darás las instrucciones. Vamos a construir un "Analizador de Palabras".</p>
+                    <p class="mt-4 text-sm text-sky-400/80">Tu misión: usar el prompt del siguiente paso para generar tu primer programa desde cero.</p>
+                </div>
+            </section>
+
+            <!-- Slide 8: Actividad 2 Prompt 1 -->
+            <section class="slide hidden w-full relative">
+                 <button class="help-btn" data-slide-index="7">?</button>
+                <div class="slide-content rounded-2xl p-6 md:p-8">
+                    <h3 class="text-xl font-bold mb-4 text-white">Prompt #1: La idea principal</h3>
+                     <p class="text-slate-400 mb-4">En una celda nueva, pide a Gemini que genere el código con esta instrucción:</p>
+                    <div class="relative bg-slate-900/50 p-4 rounded-md border border-slate-700">
+                        <button onclick="copyCode(this, true)" class="copy-button absolute top-2 right-2 bg-slate-700 hover:bg-sky-500 text-white text-xs font-semibold py-1 px-2 rounded-md">Copiar</button>
+                        <code class="text-slate-300 text-sm">Crea un programa en Python que haga lo siguiente:<br>1. Pida al usuario que ingrese una frase.<br>2. Cuente cuántas palabras tiene la frase.<br>3. Cuente cuántas letras tiene la frase (sin contar los espacios).<br>4. Imprima los resultados de forma clara.</code>
+                    </div>
+                     <p class="mt-6 text-slate-400">Después de generar y probar el código, ¡pídele a Gemini que te lo explique!</p>
+                </div>
+            </section>
+            
+            <!-- Slide 9: Actividad 2 Prompt 2 -->
+            <section class="slide hidden w-full relative">
+                 <button class="help-btn" data-slide-index="8">?</button>
+                <div class="slide-content rounded-2xl p-6 md:p-8">
+                    <h3 class="text-xl font-bold mb-4 text-white">Prompt #2: ¡Mejorando el programa!</h3>
+                     <p class="text-slate-400 mb-4">Ahora, vamos a añadirle más poder a nuestro analizador. Usa este nuevo prompt:</p>
+                    <div class="relative bg-slate-900/50 p-4 rounded-md border border-slate-700">
+                        <button onclick="copyCode(this, true)" class="copy-button absolute top-2 right-2 bg-slate-700 hover:bg-sky-500 text-white text-xs font-semibold py-1 px-2 rounded-md">Copiar</button>
+                        <code class="text-slate-300 text-sm">Toma el código anterior y añádele una funcionalidad: que también cuente cuántas veces aparece la vocal 'a' en la frase.</code>
+                    </div>
+                    <p class="mt-6 text-slate-300 font-medium">¡Felicidades! Has completado el ciclo de desarrollo: <span class="text-sky-400">Idea → Generación → Prueba → Mejora</span>.</p>
+                </div>
+            </section>
+
+            <!-- Slide 10: Quiz 2 -->
+            <section class="slide hidden w-full relative quiz-slide" data-retry-slide="6">
+                <button class="help-btn" data-slide-index="9">?</button>
+                <div class="slide-content rounded-2xl p-6 md:p-8">
+                    <h3 class="text-2xl font-bold mb-2 text-sky-400">Pregunta de Control #2</h3>
+                    <p class="text-slate-300 mb-6">En la Actividad #2, al crear el "Analizador de Palabras", ¿qué paso clave realizamos después de generar el primer código?</p>
+                    <div class="space-y-3 quiz-options">
+                        <button class="quiz-option w-full text-left p-4 rounded-lg font-medium" data-correct="false">Borrar el código y empezar de nuevo.</button>
+                        <button class="quiz-option w-full text-left p-4 rounded-lg font-medium" data-correct="true">Lo mejoramos pidiéndole a Gemini que añadiera una nueva funcionalidad.</button>
+                        <button class="quiz-option w-full text-left p-4 rounded-lg font-medium" data-correct="false">Lo publicamos en internet.</button>
+                    </div>
+                    <div class="mt-4 h-16 feedback-container">
+                        <p class="text-green-400 hidden correct-feedback"><strong>¡Exacto!</strong> El poder de la IA no está solo en crear, sino en iterar y mejorar lo que ya tenemos. ¡Excelente!</p>
+                        <div class="hidden incorrect-feedback">
+                            <p class="text-red-400"><strong>Casi, pero no.</strong> La idea no era empezar de cero, sino construir sobre lo que ya teníamos. Ese ciclo de mejora es fundamental. ¡Vamos a repasarlo!</p>
+                            <button class="btn-secondary retry-btn mt-2">Repetir Actividad</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Slide 11: Mini-Proyecto Intro -->
+            <section class="slide hidden w-full relative">
+                 <button class="help-btn" data-slide-index="10">?</button>
+                <div class="slide-content rounded-2xl p-6 md:p-8 text-center">
+                    <h3 class="text-2xl md:text-3xl font-bold mb-4 text-sky-400">Mini-Proyecto: El Juego "Adivina el Número"</h3>
+                    <p class="text-slate-300 max-w-3xl mx-auto">Es hora del reto final. Vamos a integrar todo lo que hemos aprendido para crear un juego clásico. ¿Estás listo?</p>
+                </div>
+            </section>
+
+            <!-- Slide 12: Mini-Proyecto Prompt -->
+            <section class="slide hidden w-full relative">
+                 <button class="help-btn" data-slide-index="11">?</button>
+                 <div class="slide-content rounded-2xl p-6 md:p-8">
+                    <h3 class="text-xl font-bold mb-4 text-white">Prompt del Juego:</h3>
+                     <p class="text-slate-400 mb-4">Pídele a Gemini que construya el juego con estas reglas:</p>
+                    <div class="relative bg-slate-900/50 p-4 rounded-md border border-slate-700">
+                        <button onclick="copyCode(this, true)" class="copy-button absolute top-2 right-2 bg-slate-700 hover:bg-sky-500 text-white text-xs font-semibold py-1 px-2 rounded-md">Copiar</button>
+                        <code class="text-slate-300 text-sm">Quiero crear un juego en Python. El programa debe:<br>1. Pensar en un número secreto al azar entre 1 y 20.<br>2. Pedirle al usuario que adivine el número.<br>3. Si el usuario adivina, felicitarlo y terminar el juego.<br>4. Si no adivina, darle una pista diciéndole si el número secreto es 'mayor' o 'menor' al que ingresó.<br>5. Darle al usuario un máximo de 5 intentos. Si no adivina en 5 intentos, decirle cuál era el número secreto y terminar el juego.</code>
+                    </div>
+                     <p class="mt-6 text-sky-400/80 font-bold">Reto extra: ¿Puedes pedirle a Gemini que añada una opción para "volver a jugar"?</p>
+                </div>
+            </section>
+            
+            <!-- Slide 13: Quiz 3 -->
+            <section class="slide hidden w-full relative quiz-slide" data-retry-slide="10">
+                <button class="help-btn" data-slide-index="12">?</button>
+                <div class="slide-content rounded-2xl p-6 md:p-8">
+                    <h3 class="text-2xl font-bold mb-2 text-sky-400">Pregunta de Control #3</h3>
+                    <p class="text-slate-300 mb-6">Para crear el juego "Adivina el Número", ¿qué fue lo más importante que le pedimos a Gemini para que el juego funcionara?</p>
+                    <div class="space-y-3 quiz-options">
+                        <button class="quiz-option w-full text-left p-4 rounded-lg font-medium" data-correct="false">Que usara colores y animaciones.</button>
+                        <button class="quiz-option w-full text-left p-4 rounded-lg font-medium" data-correct="false">Que guardara el puntaje del jugador.</button>
+                        <button class="quiz-option w-full text-left p-4 rounded-lg font-medium" data-correct="true">Que diera pistas de "mayor" o "menor" y que contara los intentos.</button>
+                    </div>
+                    <div class="mt-4 h-16 feedback-container">
+                        <p class="text-green-400 hidden correct-feedback"><strong>¡Perfecto!</strong> Entendiste que la lógica del juego (las pistas y los intentos) es lo más importante. Los adornos pueden venir después. ¡Eres un pro!</p>
+                        <div class="hidden incorrect-feedback">
+                             <p class="text-red-400"><strong>¡Ojo!</strong> Los colores y puntajes son extras. La esencia del juego, su lógica, depende de las pistas y el límite de intentos. ¡Repasemos esa idea!</p>
+                            <button class="btn-secondary retry-btn mt-2">Repetir Actividad</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 14: Certificado -->
+            <section class="slide hidden w-full relative">
+                 <button class="help-btn" data-slide-index="13">?</button>
+                 <div class="slide-content rounded-2xl p-8 md:p-12 w-full text-center border-2 border-sky-400/50 shadow-2xl shadow-sky-500/10">
+                    <h3 class="text-sm uppercase tracking-widest text-slate-400">Certificado de Finalización</h3>
+                    <h2 class="text-4xl md:text-5xl font-black text-white leading-tight my-6">¡Felicidades, <span class="text-sky-400" id="certificateName">Desarrollador(a)</span>!</h2>
+                    <p class="text-lg text-slate-300">Has completado exitosamente el</p>
+                    <p class="text-xl font-bold text-white mt-2">Taller Interactivo de Gemini y Colab</p>
+                    <div class="my-8 h-px bg-slate-600 w-1/2 mx-auto"></div>
+                    <p class="text-sm text-slate-400">Otorgado en Bogotá, D.C. el <span id="certificateDate">16 de Octubre de 2025</span>.</p>
+                    <p class="text-sm text-slate-500 mt-1">BootCamp de Inteligencia Artificial</p>
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="mt-6 flex justify-between items-center">
+            <button id="prevBtn" class="btn-secondary font-bold py-2 px-4 rounded-lg invisible">Anterior</button>
+            <span id="slide-counter" class="text-sm text-slate-500"></span>
+            <button id="nextBtn" class="btn-primary font-bold py-2 px-4 rounded-lg">Siguiente</button>
+        </footer>
+    </div>
+
+    <!-- Modal de Ayuda -->
+    <div id="help-modal" class="modal-overlay fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50 hidden">
+        <div class="modal-content w-full max-w-2xl bg-slate-800 border border-slate-600 rounded-2xl shadow-2xl p-6 md:p-8">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-2xl font-bold text-sky-400">Guía del Copiloto IA</h3>
+                <button id="close-modal-btn" class="text-slate-400 hover:text-white text-3xl">&times;</button>
+            </div>
+            <div id="modal-body" class="modal-body text-slate-300 space-y-4 max-h-[60vh] overflow-y-auto pr-2"></div>
+        </div>
+    </div>
+
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        const nextBtn = document.getElementById('nextBtn');
+        const prevBtn = document.getElementById('prevBtn');
+        const progressBar = document.getElementById('progress-bar');
+        const slideCounter = document.getElementById('slide-counter');
+        const helpBtns = document.querySelectorAll('.help-btn');
+        const helpModal = document.getElementById('help-modal');
+        const modalBody = document.getElementById('modal-body');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        
+        let currentSlide = 0;
+        const totalSlides = slides.length;
+        let studentName = '';
+        const studentNameInput = document.getElementById('studentNameInput');
+        const nameError = document.getElementById('nameError');
+
+        const helpScripts = [
+            // Slide 1
+            `<p>¡Hola! Soy tu copiloto de IA y estoy muy contento de que estés aquí en Bogotá aprendiendo con nosotros.</p><p>Para empezar esta aventura, por favor escribe tu <strong>nombre completo</strong> en el campo de texto. Esto es importante para que al final del taller pueda generar un certificado bien bonito para ti. Una vez lo hayas escrito, dale al botón azul de <strong>'Comenzar Taller'</strong>.</p>`,
+            // Slide 2
+            `<p>Mira, la idea es sencilla: yo soy tu asistente. Si te sientes perdido, aquí estaré. Hoy vamos a hacer tres cosas clave:</p><ul class='list-disc list-inside space-y-2 mt-2'><li>Primero, me darás órdenes en español y yo escribiré el código por ti.</li><li>Segundo, si no entiendes un código, lo seleccionas y yo te lo explico como si estuviéramos tomándonos un tinto.</li><li>Y tercero, si algo falla, te ayudaré a encontrar el error.</li></ul><p class='mt-2'>¡Vamos con toda!</p>`,
+            // Slide 3
+            `<p><strong>¡Primera misión!</strong> Vamos a jugar a ser detectives.</p><p>Te voy a mostrar un código que ya está hecho. Tu trabajo no es escribirlo, sino entenderlo con mi ayuda. Esto te quitará el miedo a ver código por primera vez. En la siguiente diapositiva, encontrarás el 'código misterioso'. ¡Prepárate para copiarlo!</p>`,
+            // Slide 4
+            `<p>Listo, aquí está el código. Fíjate bien en el botón azulito que dice <strong>'Copiar'</strong> arriba a la derecha del bloque de código. Dale clic.</p><p>Ahora, ve a tu ventana de Google Colab. Verás una celda de código, que es como un cajoncito gris. Haz clic dentro de ese cajoncito y presiona <code>Ctrl + V</code> (o <code>Cmd + V</code> si usas Mac) para pegar el código.</p><p>¡Facilísimo, ¿verdad?! Una vez lo tengas pegado, vamos al siguiente paso para interrogar a este código.</p>`,
+            // Slide 5
+            `<p><strong>¡Hora de investigar!</strong> Vuelve a tu Colab donde pegaste el código.</p><p>Ahora, busca el ícono de <strong>Ayudante de Colab</strong>. Suele estar en la barra de herramientas de la derecha, es como una <strong>estrellita brillante ✨</strong>. Hazle clic y se abrirá una ventana de chat.</p><p>Ahora, selecciona con tu mouse <strong>todo el código</strong> que pegaste. Una vez seleccionado, ve al chat del Ayudante y escribe la primera pregunta de la lista: <code>"Explícame este código línea por línea"</code>. Presiona Enter y ¡mira la magia! Haz lo mismo con las otras preguntas para que no se te escape ningún detalle.</p>`,
+            // Slide 6 (Quiz 1)
+            `<p>¡A la carga! Es hora de tu primera prueba. Lee con calma la pregunta y elige la opción que te parezca correcta.</p><p>No te preocupes si te equivocas, lo importante es entender el porqué. Si aciertas, seguimos adelante. Si no, te daré la oportunidad de repasar. ¡Confío en ti!</p>`,
+            // Slide 7
+            `<p>¡Muy bien hecho! Ya viste cómo puedo explicarte las cosas. Ahora te toca a ti dar las órdenes.</p><p>Vamos a crear tu primer programa desde cero. Tú serás el director y yo, tu programador. Construiremos un <strong>"Analizador de Palabras"</strong>. Suena pro, ¿cierto? ¡Vamos a la siguiente diapositiva para que me des la primera instrucción!</p>`,
+            // Slide 8
+            `<p>Perfecto. Tu primera orden está lista. Haz clic en el botón azul de <strong>'Copiar'</strong>.</p><p>Ahora, vuelve a Google Colab. Crea una nueva celda de código haciendo clic en el botón <strong>'+ Código'</strong> que aparece arriba a la izquierda. Se abrirá un nuevo cajoncito gris.</p><p>Entra a la ventana del <strong>Ayudante de Colab</strong> (la estrellita ✨), pega la instrucción que copiaste y presiona Enter. Yo generaré el código por ti. Cópialo y pégalo en la nueva celda de código que creaste. Luego, para ejecutarlo, presiona el botoncito de <strong>'Play' ▶️</strong> a la izquierda de la celda. ¡A ver qué pasa!</p>`,
+            // Slide 9
+            `<p>¡Nuestro programa ya funciona! Pero un buen programador siempre busca cómo mejorar.</p><p>Vamos a añadirle una nueva función. Dale clic al botón <strong>'Copiar'</strong> para tener la nueva instrucción. Regresa a Colab, a la ventana del <strong>Ayudante</strong>, y pégale esta nueva orden. Verás que te daré una versión mejorada del código. Reemplaza el código viejo con este nuevo y ejecútalo otra vez con el botón de <strong>'Play' ▶️</strong>.</p><p>¡Acabas de completar tu primer ciclo de desarrollo!</p>`,
+            // Slide 10 (Quiz 2)
+            `<p>¡Segunda prueba! Ya eres más experto. Demuéstrame lo que aprendiste en la segunda actividad.</p><p>Recuerda, lee bien la pregunta y piensa en el proceso que seguimos para mejorar el programa. ¡Tú puedes!</p>`,
+            // Slide 11
+            `<p><strong>¡Llegó el momento del reto final!</strong> Ya eres capaz de entender, crear y mejorar código conmigo.</p><p>Vamos a usar todo ese poder para construir un juego clásico. No te asustes, es el mismo proceso que ya practicamos. Tú das la orden, yo construyo. ¡Prepárate para ser un creador de videojuegos!</p>`,
+            // Slide 12
+            `<p>Aquí están las reglas del juego. Es la orden más completa que me has dado.</p><p>Cópiala con el botón azul. Ve a Colab, crea una nueva celda de código (<code>+ Código</code>), abre el <strong>Ayudante</strong> (✨), pégale estas instrucciones y deja que yo haga el trabajo pesado.</p><p>Cuando te dé el código, pégalo en la celda y a jugar se dijo. ¡No olvides presionar el botón de <strong>'Play' ▶️</strong> para empezar la partida! Y si te animas, intenta el reto extra, ¡sé que puedes!</p>`,
+            // Slide 13 (Quiz 3)
+            `<p>¡Última pregunta para convertirte en un maestro! Esta es sobre el proyecto final.</p><p>Piensa en lo que hace que un juego sea un juego: sus reglas, su lógica. Concéntrate en eso para encontrar la respuesta correcta. ¡A coronar!</p>`,
+            // Slide 14
+            `<p><strong>¡Lo lograste! ¡Te felicito, de verdad!</strong></p><p>¡Mira, tu certificado personalizado! Esto demuestra que hoy pasaste de ser un espectador a ser un creador. Viste que programar no es de otro mundo, y menos cuando tienes un copiloto que te echa una mano.</p><p>Este es solo el comienzo. Sigue practicando, sigue preguntando. ¡Nos vemos en tu próximo proyecto! ¡Un abrazo!</p>`
+        ];
+
+        function goToSlide(slideNumber) {
+            currentSlide = slideNumber;
+            updateSlides();
+        }
+
+        function updateSlides() {
+            slides.forEach((slide, index) => {
+                slide.classList.toggle('hidden', index !== currentSlide);
+            });
+
+            prevBtn.classList.toggle('invisible', currentSlide === 0);
+            
+            if (currentSlide === totalSlides - 1) {
+                document.getElementById('certificateName').textContent = studentName || 'Desarrollador(a)';
+                const today = new Date();
+                const options = { year: 'numeric', month: 'long', day: 'numeric' };
+                document.getElementById('certificateDate').textContent = today.toLocaleDateString('es-CO', options);
+                nextBtn.textContent = 'Finalizar Taller';
+            } else {
+                 nextBtn.textContent = currentSlide === 0 ? 'Comenzar Taller' : 'Siguiente';
+            }
+
+            const currentSlideElement = slides[currentSlide];
+            if (currentSlideElement.classList.contains('quiz-slide')) {
+                nextBtn.disabled = true;
+            } else {
+                nextBtn.disabled = false;
+            }
+
+            const progressPercentage = ((currentSlide + 1) / totalSlides) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+            slideCounter.textContent = `Paso ${currentSlide + 1} de ${totalSlides}`;
+        }
+
+        nextBtn.addEventListener('click', () => {
+            if (currentSlide === 0) {
+                const name = studentNameInput.value.trim();
+                if (name === '') {
+                    nameError.textContent = 'Por favor, ingresa tu nombre para continuar.';
+                    studentNameInput.classList.add('border-red-500');
+                    return;
+                }
+                studentName = name;
+                nameError.textContent = '';
+                studentNameInput.classList.remove('border-red-500');
+            }
+
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                updateSlides();
+            } else {
+                nextBtn.disabled = true;
+                prevBtn.disabled = true;
+                nextBtn.innerHTML = '¡Completado! 🎉';
+                nextBtn.classList.add('opacity-70', 'cursor-not-allowed');
+            }
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlides();
+            }
+        });
+
+        function copyCode(button, fromContainer = false) {
+            let textToCopy = fromContainer ? button.nextElementSibling.innerText : button.nextElementSibling.querySelector('code').innerText;
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                button.textContent = '¡Copiado!';
+                setTimeout(() => { button.textContent = 'Copiar'; }, 2000);
+            }).catch(err => {
+                console.error('Error al copiar el texto: ', err);
+                button.textContent = 'Error';
+                 setTimeout(() => { button.textContent = 'Copiar'; }, 2000);
+            });
+        }
+        
+        // --- Lógica del Quiz ---
+        document.querySelectorAll('.quiz-slide').forEach(quizSlide => {
+            const options = quizSlide.querySelectorAll('.quiz-option');
+            const correctFeedback = quizSlide.querySelector('.correct-feedback');
+            const incorrectFeedback = quizSlide.querySelector('.incorrect-feedback');
+            const retryBtn = quizSlide.querySelector('.retry-btn');
+            
+            options.forEach(option => {
+                option.addEventListener('click', () => {
+                    // Deshabilitar todas las opciones
+                    options.forEach(opt => opt.disabled = true);
+                    
+                    const isCorrect = option.getAttribute('data-correct') === 'true';
+                    
+                    if (isCorrect) {
+                        option.classList.add('correct');
+                        correctFeedback.classList.remove('hidden');
+                        nextBtn.disabled = false; // Habilitar para continuar
+                    } else {
+                        option.classList.add('incorrect');
+                        incorrectFeedback.classList.remove('hidden');
+                        // Encontrar y marcar la respuesta correcta
+                        quizSlide.querySelector('[data-correct="true"]').classList.add('correct');
+                    }
+                });
+            });
+
+            retryBtn.addEventListener('click', () => {
+                const retrySlideIndex = parseInt(quizSlide.getAttribute('data-retry-slide'));
+                goToSlide(retrySlideIndex);
+            });
+        });
+
+        // --- Lógica del Modal de Ayuda ---
+        helpBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const slideIndex = btn.getAttribute('data-slide-index');
+                modalBody.innerHTML = helpScripts[slideIndex];
+                helpModal.classList.remove('hidden');
+                setTimeout(() => helpModal.classList.add('active'), 10);
+            });
+        });
+
+        function hideModal() {
+             helpModal.classList.remove('active');
+             setTimeout(() => helpModal.classList.add('hidden'), 300);
+        }
+
+        closeModalBtn.addEventListener('click', hideModal);
+        helpModal.addEventListener('click', (e) => {
+            if (e.target === helpModal) hideModal();
+        });
+
+        // Estado inicial
+        updateSlides();
+    </script>
+</body>
+</html>
+
